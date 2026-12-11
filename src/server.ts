@@ -26,7 +26,10 @@ type ToolContent = { type: "text", text: string } | { type: "image", data: strin
 const ALLOWED_LOG_EXTENSIONS = [".log", ".txt", ".jsonl"];
 const DEFAULT_DEVICE_LOG_ENTRIES = 100;
 const MAX_DEVICE_LOG_ENTRIES = 10000;
-const DEVICE_LOG_TIMEOUT_MS = 30000;
+export const getDeviceLogTimeoutMs = (value = process.env.MOBILEMCP_DEVICE_LOG_TIMEOUT_MS): number => {
+	const timeout = Number(value);
+	return Number.isSafeInteger(timeout) && timeout > 0 && timeout <= 2147483647 ? timeout : 20000;
+};
 const DEVICE_LOG_FILTER_PATTERN = /^(pid|process|tag|level|subsystem|category|message)!?=.+$/;
 const ALLOWED_SCREENSHOT_EXTENSIONS = [".png", ".jpg", ".jpeg"];
 const DEFAULT_SCREENSHOT_MAX_SIZE = 1024;
@@ -1266,9 +1269,9 @@ export const createMcpServer = (): McpServer => {
 				throw new ActionableError("Device logs are not supported in legacy robot mode");
 			}
 
-			const logs = await robot.getLogs(limit, filter, DEVICE_LOG_TIMEOUT_MS);
+			const logs = await robot.getLogs(limit, filter, getDeviceLogTimeoutMs());
 			if (!destination) {
-				return logs || "No log entries received";
+				return logs || (filter.length ? "No matching log entries received before the stream ended or became idle. Try a broader filter or increase MOBILEMCP_DEVICE_LOG_TIMEOUT_MS and the client request timeout." : "No log entries received");
 			}
 
 			writeOutputFile(destination, logs + "\n");
