@@ -1142,7 +1142,7 @@ export const createMcpServer = (): McpServer => {
 	tool(
 		"mobile_set_orientation",
 		"Set Orientation",
-		"Change the screen orientation of the device",
+		"Change the screen orientation of the device. On Android, forcing orientation may disable system auto-rotate and leave it disabled after the session.",
 		{
 			device: z.string().describe("The device identifier to use. Use mobile_list_available_devices to find which devices are available to you."),
 			orientation: z.enum(["portrait", "landscape"]).describe("The desired orientation"),
@@ -1151,7 +1151,7 @@ export const createMcpServer = (): McpServer => {
 		async ({ device, orientation }) => {
 			const robot = getRobotFromDevice(device);
 			await robot.setOrientation(orientation);
-			return `Changed device orientation to ${orientation}`;
+			return `Changed device orientation to ${orientation}. On Android, forcing orientation may leave system auto-rotate disabled; restore the previous auto-rotate setting on the device when finished.`;
 		}
 	);
 
