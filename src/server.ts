@@ -1291,6 +1291,24 @@ export const createMcpServer = (): McpServer => {
 		}
 	);
 
+	// Legacy Android discovery exposes ADB serials, while mobilecli may use AVD names.
+	function resolveMobilecliDeviceId(device: string): string {
+		if (!/^emulator-\d+$/.test(device)) {
+			return device;
+		}
+		const devices = mobilecli.getDevices({ platform: "android", type: "emulator" }).data.devices
+			.filter(candidate => candidate.state === "online");
+		if (devices.some(candidate => candidate.id === device)) {
+			return device;
+		}
+		const avdName = new AndroidRobot(device).silentAdb("shell", "getprop", "ro.boot.qemu.avd_name").toString().trim();
+		const matches = devices.filter(candidate => avdName !== "" && candidate.id === avdName);
+		if (matches.length !== 1) {
+			throw new ActionableError(`Cannot uniquely resolve Android emulator "${device}" to a mobilecli device.`);
+		}
+		return matches[0].id;
+	}
+
 	tool(
 		"mobile_start_screen_recording",
 		"Start Screen Recording",
@@ -1318,7 +1336,7 @@ export const createMcpServer = (): McpServer => {
 			const recordingPath = createPrivateOutputPath(`screen-recording-${Date.now()}.mp4`);
 			const outputPath = output || recordingPath;
 
-			const args = ["screenrecord", "--device", device, "--output", recordingPath, "--silent"];
+			const args = ["screenrecord", "--device", resolveMobilecliDeviceId(device), "--output", recordingPath, "--silent"];
 			if (timeLimit !== undefined) {
 				args.push("--time-limit", String(timeLimit));
 			}
@@ -1410,7 +1428,7 @@ export const createMcpServer = (): McpServer => {
 		{ readOnlyHint: true, openWorldHint: true },
 		async ({ device }) => {
 			ensureMobilecliAvailable();
-			const response = mobilecli.crashesList(device);
+			const response = mobilecli.crashesList(resolveMobilecliDeviceId(device));
 			return JSON.stringify(response.data);
 		}
 	);
@@ -1426,7 +1444,7 @@ export const createMcpServer = (): McpServer => {
 		{ readOnlyHint: true, openWorldHint: true },
 		async ({ device, id }) => {
 			ensureMobilecliAvailable();
-			const response = mobilecli.crashesGet(device, id);
+			const response = mobilecli.crashesGet(resolveMobilecliDeviceId(device), id);
 			return response.data.content;
 		}
 	);
