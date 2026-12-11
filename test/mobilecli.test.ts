@@ -219,3 +219,16 @@ test.describe("mobilecli", () => {
 		});
 	});
 });
+
+test.describe("crash ID argument parsing", () => {
+	for (const id of ["someid", "--help", "--insecure-storage", "-x", "id with spaces"]) {
+		test(`passes ${id} as a positional crash ID`, () => {
+			const cli = new Mobilecli();
+			cli.executeCommandBuffer = (args: string[]): Buffer => {
+				expect(args).toEqual(["device", "crashes", "get", "--device", "foo", "--", id]);
+				return Buffer.from(JSON.stringify({ status: "ok", data: { id, content: "report" } }));
+			};
+			expect(cli.crashesGet("foo", id).data).toEqual({ id, content: "report" });
+		});
+	}
+});
