@@ -15,6 +15,7 @@ import { PNG } from "./png";
 import { getJpegDimensions } from "./jpeg";
 import { describeCoordinateMapping } from "./coordinate-mapping";
 import { Mobilecli } from "./mobilecli";
+import { resolveEmulatorDeviceId } from "./emulator-device-id";
 import { MobileDevice } from "./mobile-device";
 import { validateOutputPath, validateFileExtension, withLowercaseScheme, writeOutputFile, createPrivateOutputPath, finishRecording } from "./utils";
 import { formatElements } from "./format-elements";
@@ -1291,6 +1292,14 @@ export const createMcpServer = (): McpServer => {
 		}
 	);
 
+	function resolveMobilecliDeviceId(device: string): string {
+		return resolveEmulatorDeviceId(
+			device,
+			() => mobilecli.getDevices({ platform: "android", type: "emulator" }).data.devices,
+			() => new AndroidRobot(device).silentAdb("shell", "getprop", "ro.boot.qemu.avd_name").toString(),
+		);
+	}
+
 	tool(
 		"mobile_start_screen_recording",
 		"Start Screen Recording",
@@ -1318,7 +1327,7 @@ export const createMcpServer = (): McpServer => {
 			const recordingPath = createPrivateOutputPath(`screen-recording-${Date.now()}.mp4`);
 			const outputPath = output || recordingPath;
 
-			const args = ["screenrecord", "--device", device, "--output", recordingPath, "--silent"];
+			const args = ["screenrecord", "--device", resolveMobilecliDeviceId(device), "--output", recordingPath, "--silent"];
 			if (timeLimit !== undefined) {
 				args.push("--time-limit", String(timeLimit));
 			}
@@ -1410,7 +1419,7 @@ export const createMcpServer = (): McpServer => {
 		{ readOnlyHint: true, openWorldHint: true },
 		async ({ device }) => {
 			ensureMobilecliAvailable();
-			const response = mobilecli.crashesList(device);
+			const response = mobilecli.crashesList(resolveMobilecliDeviceId(device));
 			return JSON.stringify(response.data);
 		}
 	);
@@ -1426,7 +1435,7 @@ export const createMcpServer = (): McpServer => {
 		{ readOnlyHint: true, openWorldHint: true },
 		async ({ device, id }) => {
 			ensureMobilecliAvailable();
-			const response = mobilecli.crashesGet(device, id);
+			const response = mobilecli.crashesGet(resolveMobilecliDeviceId(device), id);
 			return response.data.content;
 		}
 	);
