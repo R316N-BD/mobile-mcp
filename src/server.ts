@@ -961,7 +961,7 @@ export const createMcpServer = (): McpServer => {
 	tool(
 		"mobile_swipe_on_screen",
 		"Swipe Screen",
-		"Swipe on the screen",
+		"Swipe on the screen. Defaults to the screen center when coordinates are omitted. The element under the start point may handle the gesture differently (for example, selecting a list item instead of navigating). Inspect the screen before choosing a start point and verify the resulting UI before further actions.",
 		{
 			device: z.string().describe("The device identifier to use. Use mobile_list_available_devices to find which devices are available to you."),
 			direction: z.enum(["up", "down", "left", "right"]).describe("The direction to swipe"),
@@ -981,11 +981,11 @@ export const createMcpServer = (): McpServer => {
 				// Use coordinate-based swipe
 				await robot.swipeFromCoordinate(x, y, direction, distance);
 				const distanceText = distance ? ` ${distance} pixels` : "";
-				return `Swiped ${direction}${distanceText} from coordinates: ${x}, ${y}`;
+				return `Swiped ${direction}${distanceText} from coordinates: ${x}, ${y}. Gesture sent; verify the resulting UI before further actions.`;
 			} else {
 				// Use center-based swipe
 				await robot.swipe(direction);
-				return `Swiped ${direction} on screen`;
+				return `Swiped ${direction} on screen. Gesture sent; verify the resulting UI before further actions.`;
 			}
 		}
 	);
