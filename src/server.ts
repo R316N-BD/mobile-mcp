@@ -1303,7 +1303,7 @@ export const createMcpServer = (): McpServer => {
 	tool(
 		"mobile_start_screen_recording",
 		"Start Screen Recording",
-		"Start recording the screen of a mobile device. The recording runs in the background until stopped with mobile_stop_screen_recording. Returns the path where the recording will be saved.",
+		"Start recording the screen of a mobile device. The recording runs in the background until stopped with mobile_stop_screen_recording or its time limit. On Windows, a positive timeLimit is required and early stopping is not supported. Returns the path where the recording will be saved.",
 		{
 			device: z.string().describe("The device identifier to use. Use mobile_list_available_devices to find which devices are available to you."),
 			output: z.string().optional().describe("The file path to save the recording to. Filename must end with .mp4. If not provided, a temporary path will be used."),
@@ -1311,6 +1311,10 @@ export const createMcpServer = (): McpServer => {
 		},
 		{ readOnlyHint: false, destructiveHint: false, openWorldHint: false },
 		async ({ device, output, timeLimit }) => {
+			if (process.platform === "win32" && (timeLimit === undefined || !Number.isFinite(timeLimit) || timeLimit <= 0)) {
+				throw new ActionableError("Windows screen recording requires a positive timeLimit in seconds; let the recording finish automatically to save the file.");
+			}
+
 			if (output) {
 				validateFileExtension(output, ALLOWED_RECORDING_EXTENSIONS, "start_screen_recording");
 				validateOutputPath(output);
@@ -1363,7 +1367,7 @@ export const createMcpServer = (): McpServer => {
 	tool(
 		"mobile_stop_screen_recording",
 		"Stop Screen Recording",
-		"Stop an active screen recording on a mobile device. Returns the file path, size, and approximate duration of the recording.",
+		"Stop an active screen recording on a mobile device. Early stopping is not supported on Windows; let the time limit expire. Returns the file path, size, and approximate duration of the recording.",
 		{
 			device: z.string().describe("The device identifier to use. Use mobile_list_available_devices to find which devices are available to you."),
 		},
@@ -1372,6 +1376,10 @@ export const createMcpServer = (): McpServer => {
 			const recording = activeRecordings.get(device);
 			if (!recording) {
 				throw new ActionableError(`No active recording found for device "${device}". Start a recording first with mobile_start_screen_recording.`);
+			}
+
+			if (process.platform === "win32") {
+				throw new ActionableError(`Early stopping on Windows would prevent the recording from being saved. Let the time limit expire; output will be saved to ${recording.outputPath}`);
 			}
 
 			const { process: child, recordingPath, outputPath, startedAt } = recording;
