@@ -152,7 +152,9 @@ const describeGesturePoint = (point: GesturePoint): string => {
 	return `coordinates ${point.x}, ${point.y}`;
 };
 
-export const createMcpServer = (): McpServer => {
+export const createRecordingRegistry = () => new Map<string, ActiveRecording>();
+
+export const createMcpServer = (activeRecordings = createRecordingRegistry()): McpServer => {
 
 	const server = new McpServer({
 		name: getServerName(),
@@ -291,7 +293,6 @@ export const createMcpServer = (): McpServer => {
 	};
 
 	const mobilecli = new Mobilecli();
-	const activeRecordings = new Map<string, ActiveRecording>();
 	const agentVerifiedSimulators = new Set<string>();
 	const activeLoginProcesses: ChildProcess[] = [];
 	posthog("launch", {}).then();
@@ -1335,7 +1336,9 @@ export const createMcpServer = (): McpServer => {
 			const child = mobilecli.spawnCommand(args);
 
 			const cleanup = () => {
-				activeRecordings.delete(device);
+				if (activeRecordings.get(device)?.process === child) {
+					activeRecordings.delete(device);
+				}
 			};
 
 			const recording: ActiveRecording = {
