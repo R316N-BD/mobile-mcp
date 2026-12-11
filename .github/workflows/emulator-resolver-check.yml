@@ -1,0 +1,33 @@
+name: Emulator resolver checks
+
+on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'test/**'
+      - 'package*.json'
+      - '.github/workflows/emulator-resolver-check.yml'
+  push:
+    branches:
+      - fix/android-emulator-device-id
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+        env:
+          HUSKY: '0'
+      - run: npm run build
+      - run: npm run lint
+      - run: npx playwright test test/emulator-device-id.ts
