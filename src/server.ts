@@ -15,6 +15,7 @@ import { PNG } from "./png";
 import { getJpegDimensions } from "./jpeg";
 import { describeCoordinateMapping } from "./coordinate-mapping";
 import { Mobilecli } from "./mobilecli";
+import { resolveEmulatorDeviceId } from "./emulator-device-id";
 import { MobileDevice } from "./mobile-device";
 import { validateOutputPath, validateFileExtension, withLowercaseScheme, writeOutputFile, createPrivateOutputPath, finishRecording } from "./utils";
 import { formatElements } from "./format-elements";
@@ -1291,22 +1292,12 @@ export const createMcpServer = (): McpServer => {
 		}
 	);
 
-	// Legacy Android discovery exposes ADB serials, while mobilecli may use AVD names.
 	function resolveMobilecliDeviceId(device: string): string {
-		if (!/^emulator-\d+$/.test(device)) {
-			return device;
-		}
-		const devices = mobilecli.getDevices({ platform: "android", type: "emulator" }).data.devices
-			.filter(candidate => candidate.state === "online");
-		if (devices.some(candidate => candidate.id === device)) {
-			return device;
-		}
-		const avdName = new AndroidRobot(device).silentAdb("shell", "getprop", "ro.boot.qemu.avd_name").toString().trim();
-		const matches = devices.filter(candidate => avdName !== "" && candidate.id === avdName);
-		if (matches.length !== 1) {
-			throw new ActionableError(`Cannot uniquely resolve Android emulator "${device}" to a mobilecli device.`);
-		}
-		return matches[0].id;
+		return resolveEmulatorDeviceId(
+			device,
+			() => mobilecli.getDevices({ platform: "android", type: "emulator" }).data.devices,
+			() => new AndroidRobot(device).silentAdb("shell", "getprop", "ro.boot.qemu.avd_name").toString(),
+		);
 	}
 
 	tool(
