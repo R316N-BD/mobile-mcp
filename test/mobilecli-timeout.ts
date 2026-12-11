@@ -11,8 +11,11 @@ test("explicit timeout terminates a hanging child and subsequent commands work",
 		expect(Date.now() - start).toBeLessThan(5000);
 		expect(cli.executeCommand(["-e", "console.log('ok')"])).toBe("ok");
 	} finally {
-		if (previous === undefined) delete process.env.MOBILECLI_PATH;
-		else process.env.MOBILECLI_PATH = previous;
+		if (previous === undefined) {
+			delete process.env.MOBILECLI_PATH;
+		} else {
+			process.env.MOBILECLI_PATH = previous;
+		}
 	}
 });
 
