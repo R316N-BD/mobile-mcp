@@ -84,10 +84,13 @@ export class Mobilecli {
 
 	public executeCommand(args: string[], timeoutMs?: number): string {
 		const path = this.getPath();
-		const options: { encoding: "utf8"; maxBuffer: number; timeout?: number } = { encoding: "utf8", maxBuffer: MAX_BUFFER_SIZE };
-		if (timeoutMs !== undefined) {
-			options.timeout = timeoutMs;
-		}
+		// Bound known short commands without imposing a new limit on app operations.
+		const shortCommand = args[0] === "devices" || args[0] === "--version"
+			|| (args[0] === "remote" && ["list-devices", "release"].includes(args[1]))
+			|| (args[0] === "agent" && args[1] === "status")
+			|| (args[0] === "device" && args[1] === "crashes" && args[2] === "list");
+		const options = { encoding: "utf8" as const, maxBuffer: MAX_BUFFER_SIZE,
+			timeout: timeoutMs ?? (shortCommand ? TIMEOUT : undefined) };
 
 		return execFileSync(path, args, options).toString().trim();
 	}
