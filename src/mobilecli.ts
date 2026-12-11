@@ -70,6 +70,15 @@ const TIMEOUT = 30000;
 const MAX_BUFFER_SIZE = 1024 * 1024 * 8;
 const DEFAULT_ALLOCATE_TIMEOUT_SECONDS = 900; // matches mobilecli's own "remote allocate --wait" default
 
+// Keep long-running operations on their existing timeout policy.
+export function mobilecliDefaultTimeout(args: string[]): number | undefined {
+	const shortCommand = args[0] === "devices" || args[0] === "--version"
+		|| (args[0] === "remote" && ["list-devices", "release"].includes(args[1]))
+		|| (args[0] === "agent" && args[1] === "status")
+		|| (args[0] === "device" && args[1] === "crashes" && args[2] === "list");
+	return shortCommand ? TIMEOUT : undefined;
+}
+
 export class Mobilecli {
 	private path: string | null = null;
 
@@ -84,13 +93,8 @@ export class Mobilecli {
 
 	public executeCommand(args: string[], timeoutMs?: number): string {
 		const path = this.getPath();
-		// Bound known short commands without imposing a new limit on app operations.
-		const shortCommand = args[0] === "devices" || args[0] === "--version"
-			|| (args[0] === "remote" && ["list-devices", "release"].includes(args[1]))
-			|| (args[0] === "agent" && args[1] === "status")
-			|| (args[0] === "device" && args[1] === "crashes" && args[2] === "list");
 		const options = { encoding: "utf8" as const, maxBuffer: MAX_BUFFER_SIZE,
-			timeout: timeoutMs ?? (shortCommand ? TIMEOUT : undefined) };
+			timeout: timeoutMs ?? mobilecliDefaultTimeout(args) };
 
 		return execFileSync(path, args, options).toString().trim();
 	}
