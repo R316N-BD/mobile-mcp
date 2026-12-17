@@ -215,6 +215,9 @@ jobs:
       run: gh release upload "$GITHUB_REF_NAME" mobile-mcp-*.mcpb --clobber --repo "$GITHUB_REPOSITORY"
 
   e2e_test:
+    # e2e drives real devices on upstream's self-hosted runner; forks don't
+    # have one, so the job would queue forever. Only upstream runs it.
+    if: github.repository == 'mobile-next/mobile-mcp'
     runs-on: self-hosted
     needs: build
     timeout-minutes: 15
